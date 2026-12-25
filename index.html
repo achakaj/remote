@@ -194,6 +194,7 @@ async function api(path, opts = {}, retry = true) {
   if (!base) {
     base = await findPC().catch(() => null);
     if (!base) throw new Error("offline");
+    rev = null; lastIds = "";             // new address: fetch the list again so image links are rebuilt
   }
   opts.headers = Object.assign({ "X-Key": key }, opts.headers || {});
   let r;
@@ -276,7 +277,7 @@ function dayLabel(d) {
 
 function renderItems(items) {
   const feed = $("feed");
-  const ids = items.map(i => i.id).join();
+  const ids = base + "|" + items.map(i => i.id).join();
   if (ids === lastIds && feed.childElementCount) return;
   const nearBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 120;
   lastIds = ids;
@@ -312,6 +313,7 @@ function renderItems(items) {
       const img = document.createElement("img"); img.src = src; img.loading = "lazy"; img.alt = "Image";
       img.onload = () => { if (nearBottom) feed.scrollTop = feed.scrollHeight; };
       img.onclick = () => window.open(src, "_blank");
+      img.onerror = () => { if (!img.retried) { img.retried = true; base = null; poll(); } };
       bubble.append(img);
       acts.append(act("open", "Open full size", null, src));
     }
