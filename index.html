@@ -313,7 +313,10 @@ function renderItems(items) {
       const img = document.createElement("img"); img.src = src; img.loading = "lazy"; img.alt = "Image";
       img.onload = () => { if (nearBottom) feed.scrollTop = feed.scrollHeight; };
       img.onclick = () => window.open(src, "_blank");
-      img.onerror = () => { if (!img.retried) { img.retried = true; base = null; poll(); } };
+      img.onerror = () => {               // PC address may have changed: look it up again (at most every 30 s)
+        if (Date.now() - (renderItems.refind || 0) < 30000) return;
+        renderItems.refind = Date.now(); base = null; poll();
+      };
       bubble.append(img);
       acts.append(act("open", "Open full size", null, src));
     }
